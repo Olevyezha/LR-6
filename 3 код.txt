@@ -1,0 +1,178 @@
+#define _CRT_SECURE_NO_WARNINGS
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <windows.h>
+
+void print_matrix(int M[10][10], int n, const char* name)
+{
+    printf("\n%s (%d вершин):\n   ", name, n);
+    for (int j = 0; j < n; j++) printf("%3d", j + 1);
+    printf("\n");
+    for (int i = 0; i < n; i++)
+    {
+        printf("%2d:", i + 1);
+        for (int j = 0; j < n; j++)
+        {
+            printf("%3d", M[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+void print_edges(int M[10][10], int n)
+{
+    printf("Ребра: { ");
+    for (int i = 0; i < n; i++)
+    {
+        for (int j = i + 1; j < n; j++)
+        {
+            if (M[i][j]) printf("(%d,%d) ", i + 1, j + 1);
+        }
+    }
+    printf("}\n");
+}
+
+void generate(int M[10][10], int n)
+{
+    for (int i = 0; i < n; i++)
+    {
+        for (int j = 0; j < n; j++)
+        {
+            M[i][j] = 0;
+        }
+    }
+
+    for (int i = 0; i < n; i++)
+    {
+        M[i][i] = 0;
+        for (int j = i + 1; j < n; j++)
+        {
+            int val = rand() % 2;
+            M[i][j] = val;
+            M[j][i] = val;
+        }
+    }
+}
+
+int main()
+{
+    SetConsoleCP(1251);
+    SetConsoleOutputCP(1251);
+    srand((unsigned int)time(NULL));
+
+    int n1, n2;
+    int M1[10][10] = { 0 };
+    int M2[10][10] = { 0 };
+    int Mu[10][10] = { 0 };
+    int Mp[10][10] = { 0 };
+    int Ms[10][10] = { 0 };
+
+    printf("Введите количество вершин графа G1: ");
+    scanf("%d", &n1);
+
+    printf("Введите количество вершин графа G2: ");
+    scanf("%d", &n2);
+
+    generate(M1, n1);
+    generate(M2, n2);
+
+    print_matrix(M1, n1, "Граф G1");
+    print_edges(M1, n1);
+
+    print_matrix(M2, n2, "Граф G2");
+    print_edges(M2, n2);
+
+    int n = (n1 > n2) ? n1 : n2;
+
+    for (int i = 0; i < n; i++)
+    {
+        for (int j = 0; j < n; j++)
+        {
+            int v1 = (i < n1 && j < n1) ? M1[i][j] : 0;
+            int v2 = (i < n2 && j < n2) ? M2[i][j] : 0;
+
+            Mu[i][j] = v1 | v2;
+            Mp[i][j] = v1 & v2;
+            Ms[i][j] = v1 ^ v2;
+        }
+    }
+
+    print_matrix(Mu, n, "а) Объединение G1 U G2");
+    print_edges(Mu, n);
+
+    print_matrix(Mp, n, "б) Пересечение G1 ∩ G2");
+    print_edges(Mp, n);
+
+    int isolated[10] = { 0 };
+    int isolated_count = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        int deg = 0;
+        for (int j = 0; j < n; j++) deg += Ms[i][j];
+        if (deg == 0)
+        {
+            isolated[i] = 1;
+            isolated_count++;
+        }
+    }
+
+    int new_n = n - isolated_count;
+    int Ms_reduced[10][10] = { 0 };
+    int old_to_new[10] = { 0 };
+    int idx = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        if (!isolated[i])
+        {
+            old_to_new[i] = idx;
+            idx++;
+        }
+    }
+
+    idx = 0;
+    for (int i = 0; i < n; i++)
+    {
+        if (!isolated[i])
+        {
+            int jdx = 0;
+            for (int j = 0; j < n; j++)
+            {
+                if (!isolated[j])
+                {
+                    Ms_reduced[idx][jdx] = Ms[i][j];
+                    jdx++;
+                }
+            }
+            idx++;
+        }
+    }
+
+    printf("\nв) Кольцевая сумма G1 ⊕ G2:");
+    if (new_n > 0)
+    {
+        print_matrix(Ms_reduced, new_n, "");
+        print_edges(Ms_reduced, new_n);
+    }
+    else
+    {
+        printf("\nВсе вершины изолированы\n");
+    }
+
+    printf("Изолированные вершины в кольцевой сумме: ");
+    int has = 0;
+    for (int i = 0; i < n; i++)
+    {
+        if (isolated[i])
+        {
+            printf("%d ", i + 1);
+            has = 1;
+        }
+    }
+    if (!has) printf("нет");
+    printf("\n");
+
+    return 0;
+}

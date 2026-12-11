@@ -1,0 +1,102 @@
+#define _CRT_SECURE_NO_WARNINGS
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <windows.h>
+
+void print_matrix(int M[30][30], int n, const char* name)
+{
+    printf("\n%s (%d вершин):\n   ", name, n);
+    for (int j = 0; j < n; j++) printf("%3d", j + 1);
+    printf("\n");
+    for (int i = 0; i < n; i++)
+    {
+        printf("%2d:", i + 1);
+        for (int j = 0; j < n; j++)
+        {
+            printf("%3d", M[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+void generate(int M[30][30], int n)
+{
+    for (int i = 0; i < n; i++)
+    {
+        M[i][i] = 0;
+        for (int j = i + 1; j < n; j++)
+        {
+            int val = rand() % 2;
+            M[i][j] = val;
+            M[j][i] = val;
+        }
+    }
+}
+
+int main()
+{
+    SetConsoleCP(1251);
+    SetConsoleOutputCP(1251);
+    srand((unsigned int)time(NULL));
+
+    int n1 = 3, n2 = 2;
+    int M1[30][30] = { 0 };
+    int M2[30][30] = { 0 };
+    int Mprod[30][30] = { 0 };
+
+    printf("Введите количество вершин G1: ");
+    scanf("%d", &n1);
+    printf("Введите количество вершин G2: ");
+    scanf("%d", &n2);
+
+    int N = n1 * n2;
+
+    generate(M1, n1);
+    generate(M2, n2);
+
+    print_matrix(M1, n1, "Граф G1");
+    print_matrix(M2, n2, "Граф G2");
+
+    printf("\nСоответствие вершин произведения:\n");
+    for (int i = 0; i < N; i++)
+    {
+        printf("Вершина %2d -> (u%d, v%d)\n", i + 1, i / n2 + 1, i % n2 + 1);
+    }
+
+    for (int i = 0; i < N; i++)
+    {
+        int u1 = i / n2;
+        int v1 = i % n2;
+        for (int j = 0; j < N; j++)
+        {
+            int u2 = j / n2;
+            int v2 = j % n2;
+            if ((u1 == u2 && M2[v1][v2]) || (v1 == v2 && M1[u1][u2]))
+            {
+                Mprod[i][j] = 1;
+            }
+            else
+            {
+                Mprod[i][j] = 0;
+            }
+        }
+    }
+
+    print_matrix(Mprod, N, "Декартово произведение G1 x G2");
+
+    printf("\nРебра графа G1 x G2:\n{ ");
+    for (int i = 0; i < N; i++)
+    {
+        for (int j = i + 1; j < N; j++)
+        {
+            if (Mprod[i][j])
+            {
+                printf("(u%d,v%d)-(u%d,v%d) ", i / n2 + 1, i % n2 + 1, j / n2 + 1, j % n2 + 1);
+            }
+        }
+    }
+    printf("}\n");
+
+    return 0;
+}

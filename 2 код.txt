@@ -1,0 +1,205 @@
+#define _CRT_SECURE_NO_WARNINGS
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <windows.h>
+
+void print_graph(int M[20][20], int n)
+{
+    printf("\nМатрица смежности (%d вершин):\n   ", n);
+    for (int j = 0; j < n; j++) printf("%3d", j + 1);
+    printf("\n");
+    for (int i = 0; i < n; i++)
+    {
+        printf("%2d:", i + 1);
+        for (int j = 0; j < n; j++)
+        {
+            printf("%3d", M[i][j]);
+        }
+        printf("\n");
+    }
+    printf("\nСписки смежности:\n");
+    for (int i = 0; i < n; i++)
+    {
+        printf("Вершина %d: ", i + 1);
+        int c = 0;
+        for (int j = 0; j < n; j++)
+        {
+            if (M[i][j])
+            {
+                printf("%d -> ", j + 1);
+                c++;
+            }
+        }
+        if (c == 0) printf("нет соседей");
+        else printf("Конец");
+        printf("\n");
+    }
+}
+
+void identify(int M[20][20], int* n, int u, int v)
+{
+    if (u == v || u < 0 || v < 0 || u >= *n || v >= *n)
+    {
+        printf("Некорректные вершины!\n");
+        return;
+    }
+    if (u > v)
+    {
+        int t = u; u = v; v = t;
+    }
+    if (M[u][v])
+    {
+        M[u][u] = 1;
+    }
+    for (int i = 0; i < *n; i++)
+    {
+        if (i != u && i != v)
+        {
+            int edge = M[u][i] | M[v][i];
+            M[u][i] = edge;
+            M[i][u] = edge;
+        }
+    }
+    M[u][u] = M[u][u] | (M[u][u] & M[v][v]);
+    for (int i = v; i < *n - 1; i++)
+    {
+        for (int j = 0; j < *n; j++)
+        {
+            M[i][j] = M[i + 1][j];
+        }
+    }
+    for (int j = v; j < *n - 1; j++)
+    {
+        for (int i = 0; i < *n - 1; i++)
+        {
+            M[i][j] = M[i][j + 1];
+        }
+    }
+    (*n)--;
+    printf("Вершины отождествлены в вершину %d\n", u + 1);
+}
+
+void contract(int M[20][20], int* n, int u, int v)
+{
+    if (u < 0 || v < 0 || u >= *n || v >= *n || !M[u][v])
+    {
+        printf("Ребро не существует!\n");
+        return;
+    }
+    identify(M, n, u, v);
+}
+
+void split(int M[20][20], int* n, int u)
+{
+    if (u < 0 || u >= *n || *n >= 20)
+    {
+        printf("Некорректная вершина или достигнут максимальный размер!\n");
+        return;
+    }
+
+    int old_M[20][20];
+    for (int i = 0; i < *n; i++)
+    {
+        for (int j = 0; j < *n; j++)
+        {
+            old_M[i][j] = M[i][j];
+        }
+    }
+
+    int new_v = *n;  
+    (*n)++;          
+
+    for (int i = 0; i < *n; i++)
+    {
+        M[new_v][i] = 0;
+        M[i][new_v] = 0;
+    }
+
+    M[u][new_v] = 1;
+    M[new_v][u] = 1;
+
+  
+    int k = 0;
+    for (int i = 0; i < *n - 1; i++)  
+    {
+        if (i != u && i != new_v && old_M[u][i])  
+        {
+            if (k % 2 == 1)  
+            {
+                M[new_v][i] = 1;
+                M[i][new_v] = 1;
+                M[u][i] = 0;      
+                M[i][u] = 0;
+            }
+            
+            k++;
+        }
+    }
+
+    printf("Вершина %d расщеплена на %d и %d\n", u + 1, u + 1, new_v + 1);
+}
+
+void generate(int M[20][20], int n)
+{
+    for (int i = 0; i < n; i++)
+    {
+        M[i][i] = 0;
+        for (int j = i + 1; j < n; j++)
+        {
+            int val = rand() % 2;
+            M[i][j] = val;
+            M[j][i] = val;
+        }
+    }
+}
+
+int main()
+{
+    SetConsoleCP(1251);
+    SetConsoleOutputCP(1251);
+    srand((unsigned int)time(NULL));
+    int n;
+    printf("Введите количество вершин: ");
+    scanf("%d", &n);
+    if (n <= 0 || n > 20)
+    {
+        printf("Некорректное количество вершин!\n");
+        return 1;
+    }
+    int M[20][20] = { 0 };
+    generate(M, n);
+    int choice, u, v;
+    while (1)
+    {
+        printf("\n=================================");
+        print_graph(M, n);
+        printf("\n1. Отождествление вершин\n");
+        printf("2. Стягивание ребра\n");
+        printf("3. Расщепление вершины\n");
+        printf("4. Выход\n");
+        printf("Выбор: ");
+        if (scanf("%d", &choice) != 1 || choice == 4) break;
+        switch (choice)
+        {
+        case 1:
+            printf("Введите две вершины: ");
+            scanf("%d %d", &u, &v);
+            identify(M, &n, u - 1, v - 1);
+            break;
+        case 2:
+            printf("Введите вершины ребра: ");
+            scanf("%d %d", &u, &v);
+            contract(M, &n, u - 1, v - 1);
+            break;
+        case 3:
+            printf("Введите вершину для расщепления: ");
+            scanf("%d", &u);
+            split(M, &n, u - 1);
+            break;
+        default:
+            printf("Неверный выбор!\n");
+        }
+    }
+    return 0;
+}
